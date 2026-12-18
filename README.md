@@ -153,17 +153,25 @@ xychart-beta
 
 H = historical sequence; C = corrected sequence.
 
+```mermaid
+xychart-beta
+    title "Substitution-Site Deviation Across Predictions"
+    x-axis ["H0", "H1", "H2", "H3", "H4", "C0", "C1", "C2", "C3", "C4"]
+    y-axis "C4' Deviation (Angstroms)" 0 --> 6
+    bar [2.45, 2.11, 1.72, 1.96, 4.95, 1.40, 4.09, 2.64, 3.64, 2.46]
+```
+
 The corrected sequence produced a lower average global RMSD and less variability across the five predictions. However, the difference in mean global RMSD was influenced by one historical prediction with a global RMSD of 10.92 Å.
 
 The historical and corrected median global RMSDs were similar, at 7.24 Å and 7.29 Å, respectively. The historical sequence also produced a slightly lower mean substitution-site deviation.
 
 ## Discussion
 
-Although the corrected sequence produced more consistent global structural predictions in the second experiment, both variants exhibited substantial deviations from the experimental structure.
+Although the corrected sequence produced a lower mean global RMSD, neither sequence consistently produced a closer structural match at the substitution site.
 
-The structural prediction error may obscure the effects of a single-nucleotide substitution. Consequently, predicted backbone geometry alone may be insufficient to reliably identify or validate rRNA sequence corrections.
+Both variants exhibited substantial prediction variability, suggesting that model prediction error may obscure the structural effects of a single-nucleotide substitution.
 
-These observations highlight the importance of repeated sampling and experimental structural benchmarks when evaluating biomolecular AI models.
+Given the limited sample size, these results should be interpreted as preliminary observations rather than evidence of a systematic difference between the two sequence variants. Further evaluation should include additional samples, independent random seeds, and base-pair geometry analysis.
 
 ## Limitations
 
