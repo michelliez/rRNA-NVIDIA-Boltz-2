@@ -63,9 +63,23 @@ open experimental_motif.html
 | Internal contact fraction | 60.18% |
 | Selected substitution | U1947 → C1947 |
 
-Candidate substitutions were identified using two sequence alignment methods. Regions surrounding agreed substitutions were screened for structural completeness, sequence continuity, and internal C4' contacts.
+### Fragment Selection Methodology
 
-The selected fragment contains one nucleotide difference between the historical and corrected sequences, at fragment position 51.
+1. **Sequence retrieval:** The historical 28S rRNA sequence was retrieved from PDB entry 6P5I (entity 36). The Broad Institute OryCun2.0 reference sequence was retrieved from RNAcentral (URS00009AB771). The experimental sequence and atomic coordinates were obtained from PDB entry 6GZ5.
+
+2. **Sequence alignment:** The historical and reference sequences were aligned independently using Biopython global pairwise alignment and Clustal Omega. Only substitutions identified by both methods at identical aligned positions were retained, resulting in 20 candidate substitutions.
+
+3. **Candidate generation:** Windows of 31, 41, 61, 81, and 101 nucleotides were generated around each agreed substitution.
+
+4. **Candidate filtering:** Windows containing alignment gaps, nonconsecutive residue mappings, or missing experimental C4' coordinates were excluded.
+
+5. **Structural screening:** For each remaining window, C4' contacts were identified using the experimental 6GZ5 coordinates. Two residues were considered in contact if their C4' atoms were less than 12 Å apart and their sequence positions differed by more than three nucleotides.
+
+6. **Fragment ranking:** The internal contact fraction was calculated as the proportion of contacts involving residues in the window whose partner residues were also inside the window. Higher values indicate greater structural connectivity within the fragment and potentially less dependence on surrounding rRNA.
+
+7. **Fragment selection and verification:** The highest-ranked window spanned reference positions 1897–1997 (101 nt), with an internal contact fraction of 60.18%. The historical and corrected fragments differed only at position 1947 (U → C). The experimental fragment sequence matched the corrected OryCun2.0 reference.
+
+The contact fraction is a structural screening heuristic and does not establish that the isolated fragment folds independently of the surrounding ribosome.
 
 The substitution counts are alignment-dependent and are not an exact reproduction of the manually curated discrepancies reported in the original publication.
 
