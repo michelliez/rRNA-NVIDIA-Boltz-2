@@ -1,0 +1,8 @@
+.env
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+.DS_Store
+data/6GZ5.cif
+results/
+experimental_motif.html

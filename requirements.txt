@@ -1,0 +1,8 @@
+boltz2-python-client==0.6.0
+python-dotenv
+requests
+biopython
+numpy
+pandas
+py3Dmol
+matplotlib
