@@ -5,4 +5,5 @@ __pycache__/
 .DS_Store
 data/6GZ5.cif
 results/
+results_replicates/
 experimental_motif.html

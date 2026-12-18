@@ -7,7 +7,7 @@ from Bio.PDB import MMCIFIO, MMCIFParser
 from Bio.SVDSuperimposer import SVDSuperimposer
 
 DATA = Path("data")
-RESULTS = Path("results/standalone")
+RESULTS = Path("results/replicates")
 EXPECTED = 101
 SITE_INDEX = 50
 

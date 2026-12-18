@@ -1,12 +1,32 @@
-# Rabbit rRNA sequence corrections with NVIDIA BioNeMo Boltz-2
+# Investigating the Capabilities and Limitations of Boltz-2 for Rabbit rRNA Sequence Validation
 
-A small, exploratory comparison of the historical 6P5I 28S sequence and the OryCun2.0 consensus, using the corresponding experimental 6GZ5 coordinates as a structural benchmark.
+This project investigates whether AI-based structure prediction can distinguish historical rRNA sequence errors from corrected sequences by comparing predicted structures against experimental cryo-EM coordinates.
 
-This is a reconstructed, intentionally flat script-based version of the project. The two candidate FASTA sequences are included exactly as verified in the earlier run. The full source sequences and experimental coordinates must be regenerated; no predicted structures or prediction results are included.
+It extends my previous research on rabbit ribosomal RNA sequence corrections using Boltz-2, NVIDIA BioNeMo NIM, Biopython, and Clustal Omega.
+
+## Experimental Workflow
+
+```mermaid
+flowchart TD
+    A["6P5I historical sequence (U1947)"] --> C["Boltz-2 structure prediction"]
+    B["Broad OryCun2.0 reference (C1947)"] --> D["Boltz-2 structure prediction"]
+    C --> E["Structural superposition and RMSD"]
+    D --> E
+    F["6GZ5 experimental cryo-EM structure"] --> E
+    E --> G["Global and local structural comparison"]
+```
+
+| Data source | Purpose |
+|---|---|
+| 6P5I | Historical rabbit 28S rRNA sequence |
+| Broad OryCun2.0 | Corrected reference sequence |
+| 6GZ5 | Experimental 3D structural benchmark |
+
+The selected experimental region in 6GZ5 matches the corrected OryCun2.0 sequence.
 
 ## Setup (macOS)
 
-From this folder:
+From the project root:
 
 ```bash
 python3 -m venv .venv
@@ -16,11 +36,11 @@ brew install clustal-omega
 cp .env.example .env
 ```
 
-Edit .env and add your NVIDIA API key. Do not commit it. The hosted API requires no local GPU. The standalone Clustal Omega binary is needed for preprocessing only.
+Add your NVIDIA API key to `.env`. Do not commit this file.
 
-## Reproduce preprocessing
+The hosted NVIDIA NIM API does not require a local GPU. Clustal Omega is required for sequence preprocessing.
 
-From the project root:
+## Sequence Alignment and Fragment Selection
 
 ```bash
 python prepare_sequences.py
@@ -30,36 +50,80 @@ python visualize_motif.py
 open experimental_motif.html
 ```
 
-Expected values from the prior local run (not newly measured by this restored archive):
+| Parameter | Value |
+|---|---:|
+| Historical 6P5I entity 36 | 3,594 nt |
+| Reference RNAcentral URS00009AB771 | 5,022 nt |
+| Experimental 6GZ5 entity 1 | 3,612 nt |
+| Biopython substitutions | 30 |
+| Clustal Omega substitutions | 54 |
+| Agreed substitutions | 20 |
+| Selected reference region | 1897–1997 |
+| Fragment length | 101 nt |
+| Internal contact fraction | 60.18% |
+| Selected substitution | U1947 → C1947 |
 
-- Historical 6P5I entity 36: 3,594 nt
-- Reference RNAcentral URS00009AB771: 5,022 nt
-- Experimental 6GZ5 entity 1, label chain A (author chain A2): 3,612 nt
-- Biopython: 30 substitutions, Clustal Omega: 54, agreement: 20
-- Selected window: reference residues 1897–1997 (101 nt), C4' internal contact fraction 60.18%
-- One difference, historical U1947 to consensus C1947 (fragment position 51); experimental sequence matches consensus
+Candidate substitutions were identified using two sequence alignment methods. Regions surrounding agreed substitutions were screened for structural completeness, sequence continuity, and internal C4' contacts.
 
-The count is an alignment-dependent screen; it is not an exact reproduction of the publication's manually reviewed 47 substitutions. The 101-nt fragment is fixed to preserve the earlier experiment; the selection script verifies its eligibility and reports the screen ranking.
+The selected fragment contains one nucleotide difference between the historical and corrected sequences, at fragment position 51.
 
-## NVIDIA inference and evaluation
+The substitution counts are alignment-dependent and are not an exact reproduction of the manually curated discrepancies reported in the original publication.
+
+## NVIDIA BioNeMo NIM
+
+The project includes an inference pipeline using NVIDIA's hosted Boltz-2 NIM.
 
 ```bash
 python predict_motifs.py --smoke-test
-# When the hosted endpoint works:
 python predict_motifs.py
 python evaluate_structures.py
-python visualize_motif.py
 ```
 
-Use --check-endpoint for one diagnostic HTTP request. On the prior run the hosted API returned HTTP 504 with NVCF status errored and error source upstream_status. Do not fabricate results or repeatedly retry a failing endpoint. If one variant succeeds and the other fails, run `python predict_motifs.py --variant corrected` or `--variant historical` as appropriate. Archive existing result directories before rerunning with different settings. Start with one sample to test connectivity; use equal settings and several samples per variant for a meaningful exploratory comparison.
+The hosted endpoint returned HTTP 504 with NVCF status `errored` and error source `upstream_status` during testing.
 
-The client saves prediction structures and metadata; our run summaries additionally retain wall-clock time (including network/queue delay) and confidence scores. Evaluation reports global C4' RMSD, the deviation at fragment position 51, and RMSD over positions 46–56 after one global alignment. It saves aligned structures and per-nucleotide deviations for visualization and analysis.
+Endpoint diagnostics can be performed using:
 
-## Preliminary Results
+```bash
+python predict_motifs.py --check-endpoint
+```
 
-Both 101-nucleotide rRNA variants were predicted using
-Boltz-2 on an NVIDIA Tesla T4 GPU and compared against
-the experimental cryo-EM structure (PDB: 6GZ5).
+Because the hosted endpoint did not return successful predictions, standalone Boltz-2 was used to complete the preliminary experiment.
+
+## Standalone Boltz-2 Inference
+
+Inference was performed on an NVIDIA Tesla T4 GPU using Kaggle.
+
+| Parameter | Setting |
+|---|---|
+| Model | Boltz-2 v2.2.1 |
+| Python | 3.11 |
+| Recycling steps | 3 |
+| Sampling steps | 50 |
+| Fragment length | 101 nt |
+| Output format | mmCIF |
+
+Two experiments were performed:
+
+1. One prediction per sequence variant.
+2. Five diffusion samples per sequence variant.
+
+Identical inference settings were used for both sequence variants within each experiment.
+
+## Structural Evaluation
+
+Predicted structures are superimposed onto the experimental 6GZ5 fragment using least-squares alignment of corresponding C4' atoms.
+
+Three metrics are calculated:
+
+- **Global RMSD:** Structural deviation across all 101 nucleotides.
+- **Local RMSD:** Structural deviation across the 11 nucleotides surrounding the substitution.
+- **Substitution-site deviation:** Distance between predicted and experimental C4' atoms at the substituted nucleotide.
+
+All metrics are calculated following a single global structural alignment.
+
+## Results
+
+### Experiment 1: Single Prediction
 
 | Metric (Å) | Historical | Corrected |
 |---|---:|---:|
@@ -67,20 +131,53 @@ the experimental cryo-EM structure (PDB: 6GZ5).
 | Local RMSD | 2.58 | 3.21 |
 | Substitution-site deviation | 2.43 | 3.34 |
 
-The historical sequence produced a closer structural
-match in this initial experiment. This suggests that
-predicted backbone geometry alone may be insufficient
-to evaluate single-nucleotide sequence corrections.
+The historical sequence produced a closer structural match across all three metrics in the initial experiment. Additional predictions were generated to investigate whether this observation persisted across multiple samples.
 
-These results are preliminary and based on one prediction
-per variant. Further sampling and consideration of the
-surrounding ribosomal environment are needed.
+### Experiment 2: Five Predictions per Variant
 
-Inference was performed using standalone Boltz-2 because
-the hosted NVIDIA BioNeMo NIM endpoint returned HTTP 504.
+Values are reported as mean ± sample standard deviation.
+
+| Metric (Å) | Historical | Corrected |
+|---|---:|---:|
+| Global RMSD | 8.06 ± 1.61 | 7.23 ± 0.33 |
+| Local RMSD | 3.24 ± 1.64 | 3.08 ± 1.27 |
+| Substitution-site deviation | 2.64 ± 1.32 | 2.85 ± 1.05 |
+
+```mermaid
+xychart-beta
+    title "Global RMSD Across Boltz-2 Predictions"
+    x-axis ["H0", "H1", "H2", "H3", "H4", "C0", "C1", "C2", "C3", "C4"]
+    y-axis "RMSD (Angstroms)" 0 --> 12
+    bar [7.24, 7.19, 7.24, 7.69, 10.92, 6.80, 7.29, 7.31, 7.68, 7.08]
+```
+
+H = historical sequence; C = corrected sequence.
+
+The corrected sequence produced a lower average global RMSD and less variability across the five predictions. However, the difference in mean global RMSD was influenced by one historical prediction with a global RMSD of 10.92 Å.
+
+The historical and corrected median global RMSDs were similar, at 7.24 Å and 7.29 Å, respectively. The historical sequence also produced a slightly lower mean substitution-site deviation.
+
+## Discussion
+
+Although the corrected sequence produced more consistent global structural predictions in the second experiment, both variants exhibited substantial deviations from the experimental structure.
+
+The structural prediction error may obscure the effects of a single-nucleotide substitution. Consequently, predicted backbone geometry alone may be insufficient to reliably identify or validate rRNA sequence corrections.
+
+These observations highlight the importance of repeated sampling and experimental structural benchmarks when evaluating biomolecular AI models.
 
 ## Limitations
 
-The 12-A C4' contact threshold and sequence separation >3 are exploratory screening heuristics. Contacts are counted from each selected residue within the modeled 28S chain, excluding other chains and missing residues; the internal fraction does not prove independent folding. The selected experimental coordinates are derived from a fitted cryo-EM model, not independent sequence evidence. The two variants may differ in model confidence or geometry, but predictions alone cannot establish the correct sequence. Verify residue correspondence and predicted sequence identity before interpreting RMSD. No CPU/GPU speedup is inferred from hosted request latency.
+- The isolated RNA fragment lacks interactions with surrounding ribosomal RNA and proteins.
+- Internal contact fraction is an exploratory screening heuristic, not a measure of structural stability.
+- C4' RMSD measures backbone geometry rather than nucleotide identity or base-pair accuracy.
+- Five diffusion samples provide a limited assessment of prediction variability and are not independent random-seed experiments.
+- The experimental coordinates are derived from a fitted cryo-EM model and do not constitute independent sequence evidence.
+- Standalone Boltz-2 results should not be interpreted as NVIDIA NIM performance measurements.
 
-Reference: De et al. (2025), *RNA* 31:781–790, doi:10.1261/rna.080294.124. https://doi.org/10.1261/rna.080294.124
+Further experiments could investigate additional rRNA substitutions, prediction confidence, base-pair geometry, and the effects of including surrounding structural context.
+
+## Reference
+
+De et al. (2025). RNA, 31:781–790.
+
+https://doi.org/10.1261/rna.080294.124
