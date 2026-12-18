@@ -55,6 +55,30 @@ Use --check-endpoint for one diagnostic HTTP request. On the prior run the hoste
 
 The client saves prediction structures and metadata; our run summaries additionally retain wall-clock time (including network/queue delay) and confidence scores. Evaluation reports global C4' RMSD, the deviation at fragment position 51, and RMSD over positions 46–56 after one global alignment. It saves aligned structures and per-nucleotide deviations for visualization and analysis.
 
+## Preliminary Results
+
+Both 101-nucleotide rRNA variants were predicted using
+Boltz-2 on an NVIDIA Tesla T4 GPU and compared against
+the experimental cryo-EM structure (PDB: 6GZ5).
+
+| Metric (Å) | Historical | Corrected |
+|---|---:|---:|
+| Global RMSD | 7.24 | 7.87 |
+| Local RMSD | 2.58 | 3.21 |
+| Substitution-site deviation | 2.43 | 3.34 |
+
+The historical sequence produced a closer structural
+match in this initial experiment. This suggests that
+predicted backbone geometry alone may be insufficient
+to evaluate single-nucleotide sequence corrections.
+
+These results are preliminary and based on one prediction
+per variant. Further sampling and consideration of the
+surrounding ribosomal environment are needed.
+
+Inference was performed using standalone Boltz-2 because
+the hosted NVIDIA BioNeMo NIM endpoint returned HTTP 504.
+
 ## Limitations
 
 The 12-A C4' contact threshold and sequence separation >3 are exploratory screening heuristics. Contacts are counted from each selected residue within the modeled 28S chain, excluding other chains and missing residues; the internal fraction does not prove independent folding. The selected experimental coordinates are derived from a fitted cryo-EM model, not independent sequence evidence. The two variants may differ in model confidence or geometry, but predictions alone cannot establish the correct sequence. Verify residue correspondence and predicted sequence identity before interpreting RMSD. No CPU/GPU speedup is inferred from hosted request latency.
